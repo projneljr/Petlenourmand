@@ -1,0 +1,1071 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Petit Lenormand Nórdico - Oráculo dos Nove Reinos</title>
+    <link href="https://cdn.jsdelivr.net/npm/tailwindcss@2.2.19/dist/tailwind.min.css" rel="stylesheet">
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/@fortawesome/fontawesome-free@6.4.0/css/all.min.css">
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Cinzel:wght@400;500;600;700&family=Crimson+Text:ital,wght@0,400;0,600;1,400&display=swap');
+        
+        :root {
+            --nordic-gold: #D4AF37;
+            --nordic-silver: #C0C0C0;
+            --nordic-bronze: #CD7F32;
+            --nordic-dark: #1a1a2e;
+            --nordic-darker: #16213e;
+            --nordic-blue: #0f3460;
+        }
+        
+        body {
+            background: linear-gradient(135deg, var(--nordic-dark) 0%, var(--nordic-darker) 50%, var(--nordic-blue) 100%);
+            min-height: 100vh;
+            font-family: 'Crimson Text', serif;
+        }
+        
+        .nordic-title {
+            font-family: 'Cinzel', serif;
+            background: linear-gradient(45deg, var(--nordic-gold), var(--nordic-silver), var(--nordic-bronze));
+            -webkit-background-clip: text;
+            -webkit-text-fill-color: transparent;
+            background-clip: text;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.5);
+        }
+        
+        .rune-border {
+            border: 2px solid var(--nordic-gold);
+            border-radius: 8px;
+            background: rgba(212, 175, 55, 0.1);
+            backdrop-filter: blur(10px);
+        }
+        
+        .card {
+            background: linear-gradient(145deg, #2d2d44, #1a1a2e);
+            border: 2px solid var(--nordic-gold);
+            border-radius: 12px;
+            transition: all 0.3s ease;
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+        
+        .card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(212, 175, 55, 0.2), transparent);
+            transition: left 0.5s;
+        }
+        
+        .card:hover::before {
+            left: 100%;
+        }
+        
+        .card:hover {
+            transform: translateY(-5px) scale(1.02);
+            box-shadow: 0 10px 25px rgba(212, 175, 55, 0.3);
+            border-color: var(--nordic-silver);
+        }
+        
+        .card-selected {
+            transform: translateY(-10px) scale(1.05);
+            box-shadow: 0 15px 30px rgba(212, 175, 55, 0.5);
+            border-color: var(--nordic-silver);
+            background: linear-gradient(145deg, #3d3d54, #2a2a3e);
+        }
+        
+        .rune-symbol {
+            font-size: 3rem;
+            color: var(--nordic-gold);
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.7);
+        }
+        
+        .spread-area {
+            background: radial-gradient(circle, rgba(212, 175, 55, 0.1) 0%, rgba(26, 26, 46, 0.9) 70%);
+            border: 3px solid var(--nordic-gold);
+            border-radius: 20px;
+            backdrop-filter: blur(15px);
+        }
+        
+        .interpretation-box {
+            background: rgba(26, 26, 46, 0.95);
+            border: 2px solid var(--nordic-bronze);
+            border-radius: 15px;
+            backdrop-filter: blur(10px);
+        }
+        
+        .btn-nordic {
+            background: linear-gradient(145deg, var(--nordic-gold), var(--nordic-bronze));
+            color: var(--nordic-dark);
+            font-family: 'Cinzel', serif;
+            font-weight: 600;
+            transition: all 0.3s ease;
+            border: 2px solid var(--nordic-gold);
+        }
+        
+        .btn-nordic:hover {
+            background: linear-gradient(145deg, var(--nordic-silver), var(--nordic-gold));
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(212, 175, 55, 0.4);
+        }
+        
+        .loading-runes {
+            animation: runeGlow 2s ease-in-out infinite alternate;
+        }
+        
+        @keyframes runeGlow {
+            from { text-shadow: 2px 2px 4px rgba(0,0,0,0.7); }
+            to { text-shadow: 2px 2px 20px rgba(212, 175, 55, 0.8), 0 0 30px rgba(212, 175, 55, 0.6); }
+        }
+        
+        @keyframes cardReveal {
+            from {
+                transform: rotateY(180deg) scale(0.8);
+                opacity: 0;
+            }
+            to {
+                transform: rotateY(0deg) scale(1);
+                opacity: 1;
+            }
+        }
+        
+        .card-reveal {
+            animation: cardReveal 0.8s ease-out forwards;
+        }
+        
+        .rune-decoration {
+            position: absolute;
+            color: rgba(212, 175, 55, 0.2);
+            font-size: 8rem;
+            z-index: -1;
+            animation: float 6s ease-in-out infinite;
+        }
+        
+        @keyframes float {
+            0%, 100% { transform: translateY(0px) rotate(0deg); }
+            50% { transform: translateY(-20px) rotate(5deg); }
+        }
+        
+        .modal {
+            background: rgba(0, 0, 0, 0.9);
+            backdrop-filter: blur(10px);
+        }
+        
+        .modal-content {
+            background: linear-gradient(145deg, var(--nordic-darker), var(--nordic-dark));
+            border: 3px solid var(--nordic-gold);
+            border-radius: 20px;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        
+        scrollbar-width: thin;
+        scrollbar-color: var(--nordic-gold) var(--nordic-dark);
+        
+        ::-webkit-scrollbar {
+            width: 8px;
+        }
+        
+        ::-webkit-scrollbar-track {
+            background: var(--nordic-dark);
+        }
+        
+        ::-webkit-scrollbar-thumb {
+            background: var(--nordic-gold);
+            border-radius: 4px;
+        }
+        
+        ::-webkit-scrollbar-thumb:hover {
+            background: var(--nordic-silver);
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- Decorative Runes -->
+    <div class="rune-decoration" style="top: 10%; left: 5%;">ᚠ</div>
+    <div class="rune-decoration" style="top: 20%; right: 10%;">ᚦ</div>
+    <div class="rune-decoration" style="bottom: 30%; left: 8%;">ᚱ</div>
+    <div class="rune-decoration" style="bottom: 15%; right: 5%;">ᚷ</div>
+
+    <!-- Header -->
+    <header class="text-center py-8 px-4">
+        <h1 class="nordic-title text-4xl md:text-6xl font-bold mb-2">
+            <i class="fas fa-hammer mr-4"></i>
+            PETIT LENORMAND NÓRDICO
+            <i class="fas fa-hammer ml-4"></i>
+        </h1>
+        <p class="text-xl text-gray-300 font-light">Oráculo dos Nove Reinos - Sabedoria Ancestral Vikings</p>
+        <div class="flex justify-center items-center mt-4 space-x-4">
+            <span class="text-yellow-400 text-2xl">ᚠᚢᚦᚬᚱᚲ</span>
+            <i class="fas fa-gem text-yellow-400"></i>
+            <span class="text-yellow-400 text-2xl">ᚷᚹᚺᚾᛁᛃ</span>
+        </div>
+    </header>
+
+    <!-- Main Container -->
+    <div class="container mx-auto px-4 pb-8">
+        <!-- Control Panel -->
+        <div class="rune-border p-6 mb-8 text-center">
+            <div class="grid grid-cols-1 md:grid-cols-3 gap-4 mb-6">
+                <div>
+                    <label class="block text-yellow-400 font-semibold mb-2">
+                        <i class="fas fa-magic mr-2"></i>Tipo de Tiragem
+                    </label>
+                    <select id="spreadType" class="w-full bg-gray-800 border border-yellow-600 rounded-lg p-3 text-white focus:border-yellow-400 focus:outline-none">
+                        <option value="three">Três Cartas (Passado-Presente-Futuro)</option>
+                        <option value="odin">Cruz de Odin (5 cartas)</option>
+                        <option value="yggdrasil">Árvore de Yggdrasil (9 cartas)</option>
+                        <option value="single">Carta Única</option>
+                    </select>
+                </div>
+                <div class="flex items-end">
+                    <button id="shuffleBtn" class="btn-nordic w-full py-3 px-6 rounded-lg font-bold">
+                        <i class="fas fa-random mr-2"></i>Embaralhar Cartas
+                    </button>
+                </div>
+                <div class="flex items-end">
+                    <button id="drawBtn" class="btn-nordic w-full py-3 px-6 rounded-lg font-bold">
+                        <i class="fas fa-eye mr-2"></i>Fazer Tiragem
+                    </button>
+                </div>
+            </div>
+            
+            <div class="mb-6">
+                <label class="block text-yellow-400 font-semibold mb-2">
+                    <i class="fas fa-question-circle mr-2"></i>Sua Pergunta aos Deuses Nórdicos
+                </label>
+                <textarea id="question" 
+                          class="w-full bg-gray-800 border border-yellow-600 rounded-lg p-3 text-white focus:border-yellow-400 focus:outline-none resize-none" 
+                          rows="3" 
+                          placeholder="Formule sua pergunta com clareza e respeito aos ancestrais..."></textarea>
+            </div>
+        </div>
+
+        <!-- Spread Area -->
+        <div id="spreadArea" class="spread-area p-8 mb-8 text-center min-h-96">
+            <div id="welcomeMessage" class="flex flex-col items-center justify-center h-64">
+                <div class="rune-symbol loading-runes mb-6">ᚦᚬᚱ</div>
+                <h3 class="text-2xl text-yellow-400 font-bold mb-4">Bem-vindo ao Oráculo Nórdico</h3>
+                <p class="text-gray-300 text-lg max-w-2xl">
+                    Invoque a sabedoria dos antigos deuses nórdicos. Escolha seu tipo de tiragem, 
+                    formule sua pergunta e deixe as runas revelarem os mistérios de seu destino.
+                </p>
+            </div>
+            <div id="drawnCards" class="hidden"></div>
+        </div>
+
+        <!-- Interpretation Area -->
+        <div id="interpretationArea" class="hidden interpretation-box p-6">
+            <h3 class="text-2xl font-bold text-yellow-400 mb-4 text-center">
+                <i class="fas fa-scroll mr-2"></i>Interpretação das Runas
+            </h3>
+            <div id="interpretationContent"></div>
+        </div>
+
+        <!-- All Cards Display -->
+        <div class="rune-border p-6 mt-8">
+            <h3 class="text-2xl font-bold text-yellow-400 mb-6 text-center">
+                <i class="fas fa-th-large mr-2"></i>Todas as 36 Cartas do Oráculo Nórdico
+            </h3>
+            <div id="allCards" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 lg:grid-cols-6 xl:grid-cols-9 gap-4"></div>
+        </div>
+    </div>
+
+    <!-- Card Details Modal -->
+    <div id="cardModal" class="modal fixed inset-0 z-50 hidden flex items-center justify-center p-4">
+        <div class="modal-content w-full max-w-2xl p-8">
+            <div class="flex justify-between items-center mb-6">
+                <h2 id="modalTitle" class="text-3xl font-bold text-yellow-400"></h2>
+                <button id="closeModal" class="text-white hover:text-yellow-400 text-3xl">
+                    <i class="fas fa-times"></i>
+                </button>
+            </div>
+            <div id="modalContent" class="text-gray-200 leading-relaxed"></div>
+        </div>
+    </div>
+
+    <script>
+        // Nordic Lenormand Cards Data
+        const nordicCards = [
+            {
+                id: 1,
+                name: "Einherjar",
+                traditional: "Cavaleiro",
+                symbol: "⚔️",
+                rune: "ᚱ",
+                element: "Ar",
+                meaning: "Mensagens importantes, movimento, chegada de notícias dos deuses",
+                reversed: "Atrasos, má comunicação, notícias desencorajadoras",
+                description: "Os guerreiros escolhidos de Odin trazem mensagens do Valhalla. Representa ação rápida, comunicação divina e movimento decisivo em sua vida."
+            },
+            {
+                id: 2,
+                name: "Trevo de Freyr",
+                traditional: "Trevo",
+                symbol: "🍀",
+                rune: "ᚠ",
+                element: "Terra",
+                meaning: "Sorte, prosperidade, bênçãos dos Vanir, pequenas alegrias",
+                reversed: "Má sorte temporária, oportunidades perdidas",
+                description: "O trevo sagrado de Freyr, deus da prosperidade. Indica boa sorte, pequenos prazeres e a benevolência dos deuses da fertilidade."
+            },
+            {
+                id: 3,
+                name: "Drakkar",
+                traditional: "Navio",
+                symbol: "🛡️",
+                rune: "ᚦ",
+                element: "Água",
+                meaning: "Viagem, exploração, mudança de horizonte, aventura",
+                reversed: "Jornada cancelada, medo do desconhecido",
+                description: "O navio viking representa jornadas épicas. Simboliza sua disposição para explorar novos territórios, seja física ou espiritualmente."
+            },
+            {
+                id: 4,
+                name: "Salão de Valhalla",
+                traditional: "Casa",
+                symbol: "🏰",
+                rune: "ᚬ",
+                element: "Terra",
+                meaning: "Lar, família, estabilidade, tradições ancestrais",
+                reversed: "Conflitos familiares, instabilidade doméstica",
+                description: "O grande salão onde os heróis se reúnem. Representa sua base, família, tradições e o lugar onde você encontra paz e honra."
+            },
+            {
+                id: 5,
+                name: "Yggdrasil",
+                traditional: "Árvore",
+                symbol: "🌳",
+                rune: "ᚢ",
+                element: "Terra",
+                meaning: "Saúde, crescimento, conexão cósmica, sabedoria ancestral",
+                reversed: "Doença, estagnação, desconexão espiritual",
+                description: "A Árvore do Mundo que conecta todos os nove reinos. Simboliza crescimento espiritual, saúde e sua conexão com o cosmos."
+            },
+            {
+                id: 6,
+                name: "Névoas de Niflheim",
+                traditional: "Nuvens",
+                symbol: "☁️",
+                rune: "ᚱ",
+                element: "Ar",
+                meaning: "Confusão, incerteza, mistérios a serem revelados",
+                reversed: "Clareza chegando, fim da confusão",
+                description: "As névoas primordiais do reino do gelo. Representam períodos de incerteza, mas também o potencial de revelações importantes."
+            },
+            {
+                id: 7,
+                name: "Jörmungandr",
+                traditional: "Serpente",
+                symbol: "🐍",
+                rune: "ᚲ",
+                element: "Água",
+                meaning: "Traição, tentação, forças ocultas, transformação",
+                reversed: "Superação de inimigos, revelação de verdades",
+                description: "A Serpente do Mundo que envolve Midgard. Simboliza forças poderosas e ocultas, traição ou a necessidade de transformação radical."
+            },
+            {
+                id: 8,
+                name: "Reino de Hel",
+                traditional: "Caixão",
+                symbol: "💀",
+                rune: "ᚷ",
+                element: "Terra",
+                meaning: "Fim, transformação, morte simbólica, renascimento",
+                reversed: "Resistência à mudança, apego ao passado",
+                description: "O reino dos mortos governado por Hel. Não é apenas fim, mas transformação necessária para um novo começo mais poderoso."
+            },
+            {
+                id: 9,
+                name: "Flores de Idunn",
+                traditional: "Buquê",
+                symbol: "🌸",
+                rune: "ᚹ",
+                element: "Ar",
+                meaning: "Presentes, alegria, juventude eterna, celebração",
+                reversed: "Presentes rejeitados, ingratidão",
+                description: "As flores mágicas da deusa da juventude. Representam dádivas, alegria e a renovação constante da vida e do espírito."
+            },
+            {
+                id: 10,
+                name: "Lâmina de Tyr",
+                traditional: "Foice",
+                symbol: "⚔️",
+                rune: "ᚺ",
+                element: "Fogo",
+                meaning: "Cortes necessários, justiça, sacrifício honrado",
+                reversed: "Injustiça, cortes desnecessários",
+                description: "A espada do deus da justiça e guerra. Simboliza decisões difíceis mas necessárias, cortes que levam ao crescimento."
+            },
+            {
+                id: 11,
+                name: "Correntes de Gleipnir",
+                traditional: "Chicote",
+                symbol: "⛓️",
+                rune: "ᚾ",
+                element: "Fogo",
+                meaning: "Restrições, disciplina, controle de impulsos",
+                reversed: "Libertação, quebra de limitações",
+                description: "As correntes mágicas que prendem Fenrir. Representam limitações necessárias, disciplina e o controle de forças destrutivas."
+            },
+            {
+                id: 12,
+                name: "Huginn e Muninn",
+                traditional: "Pássaros",
+                symbol: "🐦",
+                rune: "ᛁ",
+                element: "Ar",
+                meaning: "Pensamento, memória, comunicação divina, preocupações",
+                reversed: "Esquecimento, falta de comunicação",
+                description: "Os corvos de Odin que voam pelos nove mundos. Simbolizam pensamento e memória, comunicação entre mundos e sabedoria."
+            },
+            {
+                id: 13,
+                name: "Jovem Balder",
+                traditional: "Criança",
+                symbol: "👶",
+                rune: "ᛃ",
+                element: "Água",
+                meaning: "Novo começo, inocência, pureza, esperança",
+                reversed: "Imaturidade, ingenuidade perigosa",
+                description: "O belo filho de Odin, amado por todos. Representa novos começos, pureza de intenção e a luz que todos protegemos."
+            },
+            {
+                id: 14,
+                name: "Loki",
+                traditional: "Raposa",
+                symbol: "🦊",
+                rune: "ᛇ",
+                element: "Fogo",
+                meaning: "Astúcia, trabalho, mudanças necessárias, caos criativo",
+                reversed: "Trapaça, manipulação, caos destrutivo",
+                description: "O deus trapaceiro que força mudanças. Representa inteligência, adaptabilidade e a necessidade de questionar tradições."
+            },
+            {
+                id: 15,
+                name: "Björn de Thor",
+                traditional: "Urso",
+                symbol: "🐻",
+                rune: "ᛈ",
+                element: "Terra",
+                meaning: "Força, proteção, liderança, coragem",
+                reversed: "Abuso de poder, agressividade desnecessária",
+                description: "O urso sagrado do trovão. Simboliza força protetora, liderança natural e a coragem para enfrentar qualquer tempestade."
+            },
+            {
+                id: 16,
+                name: "Estrelas de Alfheim",
+                traditional: "Estrelas",
+                symbol: "⭐",
+                rune: "ᛉ",
+                element: "Ar",
+                meaning: "Esperança, destino, orientação divina, sonhos",
+                reversed: "Falta de direção, sonhos impossíveis",
+                description: "As luzes etéreas do reino dos elfos. Representam esperança, orientação espiritual e a conexão com seu destino superior."
+            },
+            {
+                id: 17,
+                name: "Cisne de Vanaheim",
+                traditional: "Cegonha",
+                symbol: "🦢",
+                rune: "ᛊ",
+                element: "Água",
+                meaning: "Mudanças positivas, fertilidade, transformação elegante",
+                reversed: "Resistência à mudança, infertilidade",
+                description: "O cisne sagrado dos Vanir. Simboliza transformação graciosa, mudanças que trazem crescimento e nova vida."
+            },
+            {
+                id: 18,
+                name: "Fenrir",
+                traditional: "Cachorro",
+                symbol: "🐺",
+                rune: "ᛏ",
+                element: "Terra",
+                meaning: "Lealdade, amizade, força contida, potencial oculto",
+                reversed: "Traição, força destrutiva liberada",
+                description: "O grande lobo, filho de Loki. Representa lealdade profunda, mas também a força que deve ser respeitada e compreendida."
+            },
+            {
+                id: 19,
+                name: "Torre de Asgard",
+                traditional: "Torre",
+                symbol: "🗼",
+                rune: "ᛒ",
+                element: "Terra",
+                meaning: "Isolamento, autoridade, perspectiva elevada, solidão",
+                reversed: "Isolamento prejudicial, arrogância",
+                description: "As altas torres do reino dos deuses. Simbolizam autoridade, visão elevada, mas também a solidão que vem com o poder."
+            },
+            {
+                id: 20,
+                name: "Jardins de Fólkvangr",
+                traditional: "Jardim",
+                symbol: "🌺",
+                rune: "ᛖ",
+                element: "Terra",
+                meaning: "Vida social, comunidade, celebrações, harmonia",
+                reversed: "Isolamento social, conflitos de grupo",
+                description: "Os belos campos onde Freya recebe os caídos. Representam vida social harmoniosa, celebrações e comunidade unida."
+            },
+            {
+                id: 21,
+                name: "Montanhas de Jotunheim",
+                traditional: "Montanha",
+                symbol: "⛰️",
+                rune: "ᛗ",
+                element: "Terra",
+                meaning: "Obstáculos, desafios, resistência, superação",
+                reversed: "Obstáculos intransponíveis, desistência",
+                description: "As montanhas do reino dos gigantes. Simbolizam grandes desafios que testam sua força e determinação."
+            },
+            {
+                id: 22,
+                name: "Ponte Bifrost",
+                traditional: "Caminho",
+                symbol: "🌈",
+                rune: "ᛚ",
+                element: "Ar",
+                meaning: "Escolhas, decisões importantes, ponte entre mundos",
+                reversed: "Indecisão, oportunidades perdidas",
+                description: "A ponte arco-íris que conecta os mundos. Representa escolhas importantes e a capacidade de transitar entre diferentes realidades."
+            },
+            {
+                id: 23,
+                name: "Ratatoskr",
+                traditional: "Ratos",
+                symbol: "🐿️",
+                rune: "ᛜ",
+                element: "Ar",
+                meaning: "Fofocas, pequenos problemas, comunicação destrutiva",
+                reversed: "Fim de conflitos, comunicação saudável",
+                description: "O esquilo que leva mensagens entre os mundos. Simboliza comunicação que pode ser construtiva ou destrutiva."
+            },
+            {
+                id: 24,
+                name: "Coração de Freya",
+                traditional: "Coração",
+                symbol: "💖",
+                rune: "ᛟ",
+                element: "Água",
+                meaning: "Amor, emoções, paixão, relacionamentos",
+                reversed: "Desamor, emoções bloqueadas",
+                description: "O coração da deusa do amor e da guerra. Representa amor profundo, paixão e a força emocional que move mundos."
+            },
+            {
+                id: 25,
+                name: "Anel Draupnir",
+                traditional: "Anel",
+                symbol: "💍",
+                rune: "ᛞ",
+                element: "Terra",
+                meaning: "Compromissos, contratos, prosperidade multiplicada",
+                reversed: "Promessas quebradas, contratos falhos",
+                description: "O anel mágico de Odin que gera oito anéis iguais. Simboliza compromissos sagrados e prosperidade que se multiplica."
+            },
+            {
+                id: 26,
+                name: "Runas de Sabedoria",
+                traditional: "Livro",
+                symbol: "📜",
+                rune: "ᚠᚢᚦᚬᚱᚲ",
+                element: "Ar",
+                meaning: "Conhecimento oculto, segredos, aprendizado, mistérios",
+                reversed: "Ignorância, segredos revelados",
+                description: "As runas sagradas que Odin descobriu. Representam conhecimento profundo, segredos ancestrais e sabedoria oculta."
+            },
+            {
+                id: 27,
+                name: "Mensagem Rúnica",
+                traditional: "Carta",
+                symbol: "📧",
+                rune: "ᚷᚹᚺᚾᛁᛃ",
+                element: "Ar",
+                meaning: "Notícias, documentos, comunicação oficial",
+                reversed: "Comunicação atrasada, documentos perdidos",
+                description: "Mensagens gravadas em pedra para durar eternamente. Simbolizam comunicação importante e documentos significativos."
+            },
+            {
+                id: 28,
+                name: "Jarl Nórdico",
+                traditional: "Homem",
+                symbol: "👨",
+                rune: "ᛗᚨᚾᚾ",
+                element: "Fogo",
+                meaning: "Figura masculina importante, autoridade, protetor",
+                reversed: "Figura masculina problemática, autoridade abusiva",
+                description: "O nobre guerreiro viking. Representa uma figura masculina importante em sua vida, autoridade justa ou proteção."
+            },
+            {
+                id: 29,
+                name: "Völva Sagrada",
+                traditional: "Mulher",
+                symbol: "👩",
+                rune: "ᚲᚹᛁᚾᚾᚬ",
+                element: "Água",
+                meaning: "Figura feminina importante, intuição, sabedoria",
+                reversed: "Figura feminina problemática, intuição bloqueada",
+                description: "A sacerdotisa vidente dos nórdicos. Representa uma figura feminina importante, intuição poderosa e sabedoria feminina."
+            },
+            {
+                id: 30,
+                name: "Flores de Midgard",
+                traditional: "Lírios",
+                symbol: "🌻",
+                rune: "ᛚᛁᛚᛁ",
+                element: "Terra",
+                meaning: "Paz, maturidade, pureza, serenidade",
+                reversed: "Conflito, imaturidade",
+                description: "As flores que crescem no mundo dos humanos. Simbolizam paz interior, maturidade espiritual e pureza de propósito."
+            },
+            {
+                id: 31,
+                name: "Sol de Midgard",
+                traditional: "Sol",
+                symbol: "☀️",
+                rune: "ᛊᚢᚾ",
+                element: "Fogo",
+                meaning: "Sucesso, alegria, energia vital, vitória",
+                reversed: "Fracasso temporário, energia baixa",
+                description: "O sol que ilumina o mundo dos humanos. Representa sucesso brilhante, energia vital e a vitória sobre a escuridão."
+            },
+            {
+                id: 32,
+                name: "Lua de Mani",
+                traditional: "Lua",
+                symbol: "🌙",
+                rune: "ᛗᚬᚾᛁ",
+                element: "Água",
+                meaning: "Fama, ciclos, intuição, sonhos proféticos",
+                reversed: "Má reputação, ciclos quebrados",
+                description: "A lua conduzida por Mani através do céu. Simboliza ciclos naturais, intuição, fama e mensagens através de sonhos."
+            },
+            {
+                id: 33,
+                name: "Chave de Odin",
+                traditional: "Chave",
+                symbol: "🔑",
+                rune: "ᛚᚤᚴᛁᛚ",
+                element: "Ar",
+                meaning: "Soluções, descobertas, acesso a mistérios",
+                reversed: "Portas fechadas, soluções atrasadas",
+                description: "A chave que abre todos os segredos. Representa soluções para problemas difíceis e acesso a conhecimentos ocultos."
+            },
+            {
+                id: 34,
+                name: "Peixes de Aegir",
+                traditional: "Peixes",
+                symbol: "🐟",
+                rune: "ᚠᛁᛊᚴ",
+                element: "Água",
+                meaning: "Negócios, independência, abundância do mar",
+                reversed: "Negócios fracassados, dependência",
+                description: "Os peixes do oceano de Aegir. Simbolizam negócios prósperos, independência financeira e abundância natural."
+            },
+            {
+                id: 35,
+                name: "Âncora de Njörðr",
+                traditional: "Âncora",
+                symbol: "⚓",
+                rune: "ᚨᚾᚴᚱ",
+                element: "Água",
+                meaning: "Estabilidade, segurança, porto seguro",
+                reversed: "Instabilidade, insegurança",
+                description: "A âncora do deus dos mares. Representa estabilidade emocional, segurança e um porto seguro em tempestades."
+            },
+            {
+                id: 36,
+                name: "Martelo de Thor",
+                traditional: "Cruz",
+                symbol: "🔨",
+                rune: "ᛏᚬᚱ",
+                element: "Fogo",
+                meaning: "Fardo sagrado, destino, proteção divina, provações",
+                reversed: "Fardo excessivo, proteção retirada",
+                description: "Mjölnir, o martelo sagrado de Thor. Representa seu destino sagrado, proteção divina e a força para carregar grandes responsabilidades."
+            }
+        ];
+
+        let shuffledDeck = [...nordicCards];
+        let drawnCards = [];
+        let currentSpread = 'three';
+
+        // Initialize the application
+        document.addEventListener('DOMContentLoaded', function() {
+            shuffleDeck();
+            displayAllCards();
+            setupEventListeners();
+        });
+
+        function setupEventListeners() {
+            document.getElementById('shuffleBtn').addEventListener('click', shuffleDeck);
+            document.getElementById('drawBtn').addEventListener('click', drawCards);
+            document.getElementById('spreadType').addEventListener('change', function() {
+                currentSpread = this.value;
+                clearSpread();
+            });
+            document.getElementById('closeModal').addEventListener('click', closeModal);
+            
+            // Close modal when clicking outside
+            document.getElementById('cardModal').addEventListener('click', function(e) {
+                if (e.target === this) {
+                    closeModal();
+                }
+            });
+        }
+
+        function shuffleDeck() {
+            const shuffleBtn = document.getElementById('shuffleBtn');
+            shuffleBtn.innerHTML = '<i class="fas fa-spinner fa-spin mr-2"></i>Embaralhando...';
+            shuffleBtn.disabled = true;
+
+            setTimeout(() => {
+                // Fisher-Yates shuffle algorithm
+                for (let i = shuffledDeck.length - 1; i > 0; i--) {
+                    const j = Math.floor(Math.random() * (i + 1));
+                    [shuffledDeck[i], shuffledDeck[j]] = [shuffledDeck[j], shuffledDeck[i]];
+                }
+                
+                shuffleBtn.innerHTML = '<i class="fas fa-random mr-2"></i>Embaralhar Cartas';
+                shuffleBtn.disabled = false;
+                
+                clearSpread();
+                showMessage('As cartas foram embaralhadas pelos ventos de Asgard!', 'success');
+            }, 1500);
+        }
+
+        function drawCards() {
+            const question = document.getElementById('question').value.trim();
+            if (!question) {
+                showMessage('Formule uma pergunta para receber a orientação dos deuses!', 'warning');
+                return;
+            }
+
+            const drawBtn = document.getElementById('drawBtn');
+            drawBtn.innerHTML = '<i class="fas fa-eye fa-pulse mr-2"></i>Consultando...';
+            drawBtn.disabled = true;
+
+            setTimeout(() => {
+                clearSpread();
+                
+                const spreadConfig = getSpreadConfig();
+                drawnCards = shuffledDeck.slice(0, spreadConfig.count);
+                
+                displaySpread(spreadConfig);
+                generateInterpretation();
+                
+                drawBtn.innerHTML = '<i class="fas fa-eye mr-2"></i>Fazer Tiragem';
+                drawBtn.disabled = false;
+            }, 2000);
+        }
+
+        function getSpreadConfig() {
+            const configs = {
+                single: {
+                    count: 1,
+                    positions: ['Resposta dos Deuses'],
+                    layout: 'single'
+                },
+                three: {
+                    count: 3,
+                    positions: ['Passado/Causas', 'Presente/Situação', 'Futuro/Resultado'],
+                    layout: 'row'
+                },
+                odin: {
+                    count: 5,
+                    positions: ['Situação Atual', 'Desafio', 'Passado', 'Futuro', 'Resultado'],
+                    layout: 'cross'
+                },
+                yggdrasil: {
+                    count: 9,
+                    positions: [
+                        'Raízes (Passado Profundo)', 'Tronco (Presente)', 'Galhos (Futuro)',
+                        'Águas de Urd', 'Sua Essência', 'Águas de Verdandi',
+                        'Aspectos Ocultos', 'Influências Externas', 'Destino Final'
+                    ],
+                    layout: 'tree'
+                }
+            };
+            return configs[currentSpread];
+        }
+
+        function displaySpread(config) {
+            const spreadArea = document.getElementById('spreadArea');
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            const drawnCardsContainer = document.getElementById('drawnCards');
+            
+            welcomeMessage.classList.add('hidden');
+            drawnCardsContainer.classList.remove('hidden');
+            
+            let html = `
+                <h3 class="text-2xl font-bold text-yellow-400 mb-6">
+                    <i class="fas fa-magic mr-2"></i>
+                    ${getSpreadTitle()}
+                </h3>
+                <div class="mb-6 p-4 bg-gray-800 rounded-lg border border-yellow-600">
+                    <p class="text-yellow-200">
+                        <i class="fas fa-question-circle mr-2"></i>
+                        <strong>Sua Pergunta:</strong> ${document.getElementById('question').value}
+                    </p>
+                </div>
+                <div class="${getLayoutClass()}">${renderCards(config)}</div>
+            `;
+            
+            drawnCardsContainer.innerHTML = html;
+            
+            // Add reveal animation
+            const cards = drawnCardsContainer.querySelectorAll('.card');
+            cards.forEach((card, index) => {
+                setTimeout(() => {
+                    card.classList.add('card-reveal');
+                }, index * 300);
+            });
+        }
+
+        function getSpreadTitle() {
+            const titles = {
+                single: 'Oráculo de Carta Única',
+                three: 'Tiragem de Três Cartas - Passado, Presente e Futuro',
+                odin: 'Cruz de Odin - Visão Completa',
+                yggdrasil: 'Árvore de Yggdrasil - Destino Cósmico'
+            };
+            return titles[currentSpread];
+        }
+
+        function getLayoutClass() {
+            const layouts = {
+                single: 'flex justify-center',
+                row: 'grid grid-cols-1 md:grid-cols-3 gap-6',
+                cross: 'grid grid-cols-3 gap-4 max-w-md mx-auto',
+                tree: 'grid grid-cols-3 gap-4 max-w-2xl mx-auto'
+            };
+            return layouts[getSpreadConfig().layout];
+        }
+
+        function renderCards(config) {
+            return drawnCards.map((card, index) => {
+                const position = config.positions[index];
+                return `
+                    <div class="text-center ${getCardPositionClass(config.layout, index)}">
+                        <div class="card p-4 mb-3 cursor-pointer" onclick="showCardDetails(${card.id})">
+                            <div class="text-4xl mb-2">${card.symbol}</div>
+                            <div class="text-2xl text-yellow-400 mb-2">${card.rune}</div>
+                            <h4 class="font-bold text-lg text-white mb-2">${card.name}</h4>
+                            <p class="text-sm text-gray-400">${card.traditional}</p>
+                        </div>
+                        <div class="text-yellow-300 font-semibold text-sm">${position}</div>
+                    </div>
+                `;
+            }).join('');
+        }
+
+        function getCardPositionClass(layout, index) {
+            if (layout === 'cross') {
+                const positions = ['col-start-2', 'col-start-1 row-start-2', 'col-start-2 row-start-2', 'col-start-3 row-start-2', 'col-start-2 row-start-3'];
+                return positions[index] || '';
+            }
+            return '';
+        }
+
+        function generateInterpretation() {
+            const interpretationArea = document.getElementById('interpretationArea');
+            const interpretationContent = document.getElementById('interpretationContent');
+            
+            let html = '';
+            
+            drawnCards.forEach((card, index) => {
+                const position = getSpreadConfig().positions[index];
+                html += `
+                    <div class="mb-6 p-4 bg-gray-800 rounded-lg border border-yellow-600">
+                        <h4 class="text-xl font-bold text-yellow-400 mb-2">
+                            ${card.symbol} ${card.name} - ${position}
+                        </h4>
+                        <p class="text-gray-200 mb-2">
+                            <strong>Runa:</strong> ${card.rune} | 
+                            <strong>Elemento:</strong> ${card.element}
+                        </p>
+                        <p class="text-gray-300 leading-relaxed">${card.meaning}</p>
+                        <p class="text-sm text-gray-400 mt-2 italic">${card.description}</p>
+                    </div>
+                `;
+            });
+            
+            // Add general interpretation
+            html += `
+                <div class="mt-8 p-6 bg-gradient-to-r from-yellow-900 to-yellow-800 rounded-lg border border-yellow-500">
+                    <h4 class="text-xl font-bold text-yellow-200 mb-3">
+                        <i class="fas fa-scroll mr-2"></i>Mensagem dos Ancestrais
+                    </h4>
+                    <p class="text-yellow-100 leading-relaxed">
+                        ${generateGeneralInterpretation()}
+                    </p>
+                </div>
+            `;
+            
+            interpretationContent.innerHTML = html;
+            interpretationArea.classList.remove('hidden');
+            
+            // Scroll to interpretation
+            setTimeout(() => {
+                interpretationArea.scrollIntoView({ behavior: 'smooth', block: 'start' });
+            }, 500);
+        }
+
+        function generateGeneralInterpretation() {
+            const interpretations = [
+                "Os deuses nórdicos sussurram através dessas cartas, revelando os fios do destino que tecem sua jornada. Cada símbolo carrega a sabedoria ancestral dos nove reinos.",
+                "As runas falam de uma jornada épica à sua frente. Como os antigos vikings navegavam por mares desconhecidos, você deve confiar na orientação divina.",
+                "Thor empunha seu martelo, Odin sussura sabedoria, e Freya abençoa com amor. Os deuses caminham ao seu lado nesta travessia do destino.",
+                "As névoas de Niflheim se dissipam, revelando o caminho iluminado pelo sol de Midgard. Sua resposta reside na harmonia entre os elementos sagrados.",
+                "Como Yggdrasil conecta todos os mundos, estas cartas conectam passado, presente e futuro em uma tapeçaria sagrada de possibilidades."
+            ];
+            
+            return interpretations[Math.floor(Math.random() * interpretations.length)];
+        }
+
+        function displayAllCards() {
+            const allCardsContainer = document.getElementById('allCards');
+            
+            const html = nordicCards.map(card => `
+                <div class="card p-3 text-center cursor-pointer" onclick="showCardDetails(${card.id})">
+                    <div class="text-2xl mb-2">${card.symbol}</div>
+                    <div class="text-lg text-yellow-400 mb-1">${card.rune}</div>
+                    <h5 class="font-semibold text-sm text-white mb-1">${card.name}</h5>
+                    <p class="text-xs text-gray-400">${card.traditional}</p>
+                </div>
+            `).join('');
+            
+            allCardsContainer.innerHTML = html;
+        }
+
+        function showCardDetails(cardId) {
+            const card = nordicCards.find(c => c.id === cardId);
+            if (!card) return;
+            
+            const modal = document.getElementById('cardModal');
+            const modalTitle = document.getElementById('modalTitle');
+            const modalContent = document.getElementById('modalContent');
+            
+            modalTitle.innerHTML = `${card.symbol} ${card.name} ${card.rune}`;
+            
+            modalContent.innerHTML = `
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-6">
+                    <div>
+                        <h3 class="text-lg font-bold text-yellow-400 mb-2">Informações da Carta</h3>
+                        <p class="mb-2"><strong>Nome Tradicional:</strong> ${card.traditional}</p>
+                        <p class="mb-2"><strong>Runa:</strong> ${card.rune}</p>
+                        <p class="mb-2"><strong>Elemento:</strong> ${card.element}</p>
+                        <p class="mb-2"><strong>Símbolo:</strong> ${card.symbol}</p>
+                    </div>
+                    <div>
+                        <h3 class="text-lg font-bold text-yellow-400 mb-2">Significados</h3>
+                        <p class="mb-3"><strong>Positivo:</strong> ${card.meaning}</p>
+                        <p><strong>Desafiador:</strong> ${card.reversed}</p>
+                    </div>
+                </div>
+                <div>
+                    <h3 class="text-lg font-bold text-yellow-400 mb-2">Descrição Completa</h3>
+                    <p class="leading-relaxed">${card.description}</p>
+                </div>
+                <div class="mt-6 p-4 bg-gray-800 rounded-lg border border-yellow-600">
+                    <h4 class="text-md font-bold text-yellow-400 mb-2">
+                        <i class="fas fa-lightbulb mr-2"></i>Reflexão Espiritual
+                    </h4>
+                    <p class="text-sm text-gray-300 italic">
+                        Medite sobre como a energia de ${card.name} se manifesta em sua vida atual. 
+                        Que lições os ancestrais nórdicos ofereceriam através desta carta?
+                    </p>
+                </div>
+            `;
+            
+            modal.classList.remove('hidden');
+        }
+
+        function closeModal() {
+            const modal = document.getElementById('cardModal');
+            modal.classList.add('hidden');
+        }
+
+        function clearSpread() {
+            const drawnCardsContainer = document.getElementById('drawnCards');
+            const welcomeMessage = document.getElementById('welcomeMessage');
+            const interpretationArea = document.getElementById('interpretationArea');
+            
+            drawnCardsContainer.classList.add('hidden');
+            drawnCardsContainer.innerHTML = '';
+            welcomeMessage.classList.remove('hidden');
+            interpretationArea.classList.add('hidden');
+            drawnCards = [];
+        }
+
+        function showMessage(message, type = 'info') {
+            // Create temporary message element
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `fixed top-4 right-4 z-50 p-4 rounded-lg border max-w-md transition-all duration-300 transform translate-x-full opacity-0`;
+            
+            if (type === 'success') {
+                messageDiv.classList.add('bg-green-800', 'border-green-600', 'text-green-200');
+            } else if (type === 'warning') {
+                messageDiv.classList.add('bg-yellow-800', 'border-yellow-600', 'text-yellow-200');
+            } else {
+                messageDiv.classList.add('bg-blue-800', 'border-blue-600', 'text-blue-200');
+            }
+            
+            messageDiv.innerHTML = `
+                <div class="flex items-center justify-between">
+                    <span>${message}</span>
+                    <button onclick="this.parentElement.parentElement.remove()" class="ml-2 text-lg">&times;</button>
+                </div>
+            `;
+            
+            document.body.appendChild(messageDiv);
+            
+            // Animate in
+            setTimeout(() => {
+                messageDiv.classList.remove('translate-x-full', 'opacity-0');
+            }, 100);
+            
+            // Auto remove after 4 seconds
+            setTimeout(() => {
+                if (messageDiv.parentElement) {
+                    messageDiv.classList.add('translate-x-full', 'opacity-0');
+                    setTimeout(() => {
+                        if (messageDiv.parentElement) {
+                            messageDiv.remove();
+                        }
+                    }, 300);
+                }
+            }, 4000);
+        }
+
+        // Add keyboard shortcuts
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                closeModal();
+            }
+            if (e.key === 'Enter' && e.ctrlKey) {
+                drawCards();
+            }
+            if (e.key === 's' && e.ctrlKey) {
+                e.preventDefault();
+                shuffleDeck();
+            }
+        });
+    </script>
+<script defer src="https://static.cloudflareinsights.com/beacon.min.js/vcd15cbe7772f49c399c6a5babf22c1241717689176015" integrity="sha512-ZpsOmlRQV6y907TI0dKBHq9Md29nnaEIPlkf84rnaERnq6zvWvPUqr2ft8M1aS28oN72PdrCzSjY4U6VaAw1EQ==" data-cf-beacon='{"rayId":"96c791deab453cca","serverTiming":{"name":{"cfExtPri":true,"cfEdge":true,"cfOrigin":true,"cfL4":true,"cfSpeedBrain":true,"cfCacheStatus":true}},"version":"2025.7.0","token":"4edd5f8ec12a48cfa682ab8261b80a79"}' crossorigin="anonymous"></script>
+</body>
+</html>
+    <script id="html_badge_script1">
+        window.__genspark_remove_badge_link = "https://www.genspark.ai/api/html_badge/" +
+            "remove_badge?token=To%2FBnjzloZ3UfQdcSaYfDumZMc%2B0znmToL46r8KTJUuxepm5wacJFeMKMqurTQtqF61bYiOMg%2BFcCnrXg3CMv6HybehQgDrFOmG83jLxoDikKF2gC1MXujnB%2B9DLsSFcA6W7JGVotsXOkjUmM77p8bFWtgeOW51jvVlnNaviF%2BPevAKfqsmYdq%2BcXfJUVWVccKb5Mru4Du3xEnFyySd%2BIWhl0dK%2BAcjP9wnwXB7x5y24z49zMxn6Z7JyqHnuctQeu37zdaXPUTgsZSFnba2nT5oeaZh6hMtkVOUsjzOhDiTtuy6pYc2E%2FeLp3nUP13pyPXFiFvcjxIY46eQVdam0uj6XYhwbsaQO6%2BT%2BbyFPgKr2dm340zZ52AWr%2FCuufqw9nOEDrg1ZUGY8gbmTOexbQgJZ2NL56m8z76W1eCegCSpn9kfGktp5CfS68offMnh8eC7ouV8S%2BSIa%2FrDyQBcrADKinhj8fTAp6Jcp92WQ90kh%2FDUb0m%2FEO9VltlEhrPublParq6Vk60xfukPiBxaKFg%3D%3D";
+        window.__genspark_locale = "pt-BR";
+        window.__genspark_token = "To/BnjzloZ3UfQdcSaYfDumZMc+0znmToL46r8KTJUuxepm5wacJFeMKMqurTQtqF61bYiOMg+FcCnrXg3CMv6HybehQgDrFOmG83jLxoDikKF2gC1MXujnB+9DLsSFcA6W7JGVotsXOkjUmM77p8bFWtgeOW51jvVlnNaviF+PevAKfqsmYdq+cXfJUVWVccKb5Mru4Du3xEnFyySd+IWhl0dK+AcjP9wnwXB7x5y24z49zMxn6Z7JyqHnuctQeu37zdaXPUTgsZSFnba2nT5oeaZh6hMtkVOUsjzOhDiTtuy6pYc2E/eLp3nUP13pyPXFiFvcjxIY46eQVdam0uj6XYhwbsaQO6+T+byFPgKr2dm340zZ52AWr/Cuufqw9nOEDrg1ZUGY8gbmTOexbQgJZ2NL56m8z76W1eCegCSpn9kfGktp5CfS68offMnh8eC7ouV8S+SIa/rDyQBcrADKinhj8fTAp6Jcp92WQ90kh/DUb0m/EO9VltlEhrPublParq6Vk60xfukPiBxaKFg==";
+    </script>
+    
+        <script id="html_badge_script2" src="https://www.genspark.ai/html_badge.js"></script>
+        
+    <script id="html_notice_dialog_script" src="https://www.genspark.ai/notice_dialog.js"></script>
+    
